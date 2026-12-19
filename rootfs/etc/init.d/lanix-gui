@@ -1,0 +1,43 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          lanix-gui
+# Required-Start:    $local_fs $remote_fs dbus lanix-wifi
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Lanix E7 on-screen GUI (sway on fbdev/DRM, VT-less)
+### END INIT INFO
+# Starts sway (wlroots) using the libseat builtin backend so it needs no
+# VT (CONFIG_VT=n) and no logind, with the pixman software renderer
+# (no Mali GPU blobs) and legacy KMS (rockchip-drm on kernel 4.4).
+NAME=lanix-gui
+PIDFILE=/run/lanix-gui.pid
+LOGFILE=/var/log/lanix-gui.log
+GUIUSER=root
+export XDG_RUNTIME_DIR=/run/user/0
+export LIBSEAT_BACKEND=builtin
+export WLR_RENDERER=pixman
+export WLR_DRM_NO_ATOMIC=1
+export WLR_NO_HARDWARE_CURSORS=1
+export XDG_SESSION_TYPE=wayland
+export XKB_DEFAULT_LAYOUT=us
+start() {
+    [ -d "$XDG_RUNTIME_DIR" ] || { mkdir -p "$XDG_RUNTIME_DIR"; chmod 0700 "$XDG_RUNTIME_DIR"; }
+    [ -e /dev/dri/card0 ] || echo "$NAME: WARNING /dev/dri/card0 missing" >> "$LOGFILE"
+    echo "$(date) starting sway" >> "$LOGFILE"
+    start-stop-daemon --start --background --make-pidfile --pidfile "$PIDFILE" \
+        --exec /usr/bin/sway -- -c /etc/sway/config >> "$LOGFILE" 2>&1
+    echo "$NAME started (log: $LOGFILE)"
+}
+stop() {
+    start-stop-daemon --stop --pidfile "$PIDFILE" --retry 5 2>/dev/null
+    rm -f "$PIDFILE"
+}
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; sleep 1; start ;;
+    *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
+exit 0
+

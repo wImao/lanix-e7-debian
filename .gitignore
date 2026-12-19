@@ -1,0 +1,15 @@
+# Imágenes de disco (se publican solo en Releases)
+*.img
+*.img.xz
+*.img.xz.*
+fs.img
+
+# Volcados de fábrica y binarios
+*.rar
+rootfs-qemu-placeholder
+busybox-armhf
+*.ko
+dl/
+
+# Registros de compilación
+*.log

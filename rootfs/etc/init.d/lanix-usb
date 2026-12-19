@@ -1,0 +1,61 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          lanix-usb
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Lanix E7 USB gadget: RNDIS (ssh over USB) + ACM serial login
+### END INIT INFO
+# Brings up a USB configfs gadget with RNDIS networking (usb0 = 172.16.42.1/24,
+# udhcpd leases 172.16.42.10-20 to the attached PC) and an ACM serial port
+# (/dev/ttyGS0) with a login getty. Plug the tablet into a PC and SSH to
+# 172.16.42.1, or open the USB serial console.
+G=/sys/kernel/config/usb_gadget/lanix
+IP=172.16.42.1
+start() {
+    modprobe libcomposite 2>/dev/null
+    mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config 2>/dev/null
+    UDC=$(ls /sys/class/udc 2>/dev/null | head -1); [ -z "$UDC" ] && UDC=10180000.usb
+    if [ ! -d "$G" ]; then
+        mkdir -p "$G"
+        echo 0x2207 > "$G/idVendor"
+        echo 0x0019 > "$G/idProduct"
+        echo 0x0310 > "$G/bcdDevice"
+        echo 0x0200 > "$G/bcdUSB"
+        mkdir -p "$G/strings/0x409"
+        echo "lanix-e7-0001"            > "$G/strings/0x409/serialnumber"
+        echo "Lanix"                    > "$G/strings/0x409/manufacturer"
+        echo "Lanix Ilium Pad E7 Debian"> "$G/strings/0x409/product"
+        mkdir -p "$G/functions/rndis.usb0"
+        mkdir -p "$G/functions/acm.gs0"
+        mkdir -p "$G/configs/c.1/strings/0x409"
+        echo "RNDIS+ACM" > "$G/configs/c.1/strings/0x409/configuration"
+        echo 500 > "$G/configs/c.1/MaxPower"
+        ln -s "$G/functions/rndis.usb0" "$G/configs/c.1/" 2>/dev/null
+        ln -s "$G/functions/acm.gs0"    "$G/configs/c.1/" 2>/dev/null
+    fi
+    echo "$UDC" > "$G/UDC" 2>/dev/null
+    sleep 1
+    ip addr add "$IP/24" dev usb0 2>/dev/null
+    ip link set usb0 up 2>/dev/null
+    # DHCP server for the PC side
+    [ -f /etc/udhcpd.conf ] && start-stop-daemon --start --background --exec /usr/sbin/udhcpd -- -f /etc/udhcpd.conf 2>/dev/null
+    # login shell on the USB serial port
+    [ -c /dev/ttyGS0 ] && start-stop-daemon --start --background --make-pidfile --pidfile /run/lanix-getty-ttyGS0.pid \
+        --exec /sbin/getty -- -L ttyGS0 115200 vt100 2>/dev/null
+    echo "lanix-usb: gadget up on $UDC, usb0=$IP, serial=/dev/ttyGS0"
+}
+stop() {
+    start-stop-daemon --stop --pidfile /run/lanix-getty-ttyGS0.pid 2>/dev/null
+    killall udhcpd 2>/dev/null
+    [ -d "$G" ] && echo "" > "$G/UDC" 2>/dev/null
+}
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; sleep 1; start ;;
+    *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
+exit 0
+

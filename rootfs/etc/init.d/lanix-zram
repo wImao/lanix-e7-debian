@@ -1,0 +1,34 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          lanix-zram
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Lanix E7 zram swap (256MB, lz4)
+### END INIT INFO
+SIZE=268435456   # 256 MB
+start() {
+    modprobe zram num_devices=1 2>/dev/null
+    [ -e /sys/block/zram0 ] || { echo "zram not available"; exit 0; }
+    if ! grep -q zram0 /proc/swaps 2>/dev/null; then
+        echo 1 > /sys/block/zram0/reset 2>/dev/null
+        echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null
+        echo $SIZE > /sys/block/zram0/disksize
+        mkswap /dev/zram0 >/dev/null 2>&1
+        swapon -p 100 /dev/zram0
+        echo "lanix-zram: 256MB lz4 zram swap on"
+    fi
+}
+stop() {
+    swapoff /dev/zram0 2>/dev/null
+    echo 1 > /sys/block/zram0/reset 2>/dev/null
+}
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; sleep 1; start ;;
+    *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
+exit 0
+

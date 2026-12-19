@@ -1,0 +1,3 @@
+# usb0 and wlan0 are managed by /etc/init.d/lanix-usb and /etc/init.d/lanix-wifi
+auto lo
+iface lo inet loopback

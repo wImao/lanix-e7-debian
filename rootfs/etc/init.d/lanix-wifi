@@ -1,0 +1,44 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          lanix-wifi
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Lanix E7 WiFi: load rtl8723cs and start wpa_supplicant/dhcp
+### END INIT INFO
+V=4.4.103
+MOD=/lib/modules/$V/extra/8723cs.ko
+WPACONF=/etc/wpa_supplicant/wpa_supplicant.conf
+start() {
+    if ! lsmod 2>/dev/null | grep -q 8723cs; then
+        [ -f "$MOD" ] && insmod "$MOD" 2>/dev/null && sleep 2
+    fi
+    # wait for wlan0 to appear
+    n=0; while [ $n -lt 10 ] && [ ! -d /sys/class/net/wlan0 ]; do sleep 1; n=$((n+1)); done
+    if [ -d /sys/class/net/wlan0 ]; then
+        ip link set wlan0 up 2>/dev/null
+        if [ -f "$WPACONF" ] && grep -q 'ssid=' "$WPACONF" 2>/dev/null; then
+            start-stop-daemon --start --background --exec /sbin/wpa_supplicant -- -B -i wlan0 -c "$WPACONF" 2>/dev/null
+            sleep 2
+            start-stop-daemon --start --background --exec /sbin/dhclient -- -nw wlan0 2>/dev/null
+            echo "lanix-wifi: wlan0 up, wpa_supplicant + dhclient started"
+        else
+            echo "lanix-wifi: wlan0 up (no SSID configured yet in $WPACONF)"
+        fi
+    else
+        echo "lanix-wifi: wlan0 did not appear (check 8723cs.ko)"
+    fi
+}
+stop() {
+    killall wpa_supplicant dhclient 2>/dev/null
+    ip link set wlan0 down 2>/dev/null
+}
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; sleep 1; start ;;
+    *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
+exit 0
+
