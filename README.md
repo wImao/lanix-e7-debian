@@ -75,6 +75,7 @@ Los scripts están en `rootfs/etc/init.d/`, el initramfs en `initramfs/init` y l
 
 ## ⚠️ Advertencias y errores conocidos / por corregir
 
+- **No uses Linux por largos periodos de tiempo desde la microSD:** las escrituras constantes del sistema operativo (logs, caché, paquetes) y los apagones bruscos de la tablet acortan muy rápido la vida útil de la microSD y pueden corromper su tabla de archivos (dejándola ilegible en Windows hasta reformatearla en TWRP o dañándola de forma permanente). Usa la microSD solo para pruebas iniciales o recuperación, y para uso regular mueve la imagen `.img` al almacenamiento interno (`/sdcard/linux/` con `lanix-e7-hybrid-boot` v2.1+).
 - **NO ejecutes `apt upgrade` completo:** en pruebas reales, `apt upgrade -y` **rompió el arranque** de esta imagen de 1.4 GB. Instala solo paquetes concretos con `--no-install-recommends` y limpia con `apt-get clean`.
 - **Kernel de fábrica 4.4.103 sin consolas virtuales (`# CONFIG_VT is not set`):** Xorg debe iniciarse **sin VT** usando `modesetting` + `libinput` sobre `/dev/input/event0`. El driver `evdev` ignora el táctil `gslX680-d708`.
 - **OpenSSH (`sshd`) y `ldconfig` inestables en hardware:** en pruebas en la tablet, `sshd` cerró conexiones en `kex_exchange_identification` y `ldconfig` dio *Segmentation fault* en instalaciones pesadas. Usa la **consola serie USB** (`ttyGS0` a 115200) o la terminal local como respaldo.
