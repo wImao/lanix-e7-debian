@@ -1,5 +1,10 @@
 # Debian 12 para Lanix Ilium Pad E7 (SD)
 
+> ⚠️ **Requisito previo y descargo de responsabilidad**
+>
+> - **Bootloader desbloqueado:** para flashear imágenes de arranque (`boot`) o recuperación (`recovery`) necesitas tener el **bootloader desbloqueado** (o acceso de flasheo en modo Loader/Maskrom) y un respaldo previo de tus particiones originales.
+> - **Descargo de responsabilidad:** este proyecto se entrega tal cual, con fines experimentales y educativos. **No nos hacemos responsables** de *hardbricks*, tarjetas microSD muertas, corrupción de archivos, particiones perdidas, pérdida de datos, dispositivos explosivos, guerras termonucleares ni de que te quedes sin alarma para ir al trabajo. Si decides usarlo, lo haces **bajo tu propio riesgo**.
+
 **Debian 12 (bookworm) `armhf`** adaptado para la **Lanix Ilium Pad E7** (Rockchip RK3126C, `armv7l`, 1024x600, 1 GB de RAM).
 
 Esta es la versión **(SD)**: un sistema **no destructivo** que se ejecuta **desde la microSD** y **no borra ni modifica Android**. Android sigue instalado en la memoria interna y puedes volver a él cuando quieras.
